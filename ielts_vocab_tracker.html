@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IELTS Daily Vocab Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F1;
+    --surface: #FFFFFF;
+    --border: #E5E3DB;
+    --text: #1A1916;
+    --muted: #8A8880;
+    --accent: #2D6A4F;
+    --accent-light: #D8F3DC;
+    --accent-text: #1B4332;
+    --done-bg: #D8F3DC;
+    --done-border: #95D5A5;
+    --progress-track: #E5E3DB;
+    --tag-bg: #EAE8E0;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 2rem;
+    min-height: 100vh;
+  }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .title-area h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .title-area p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--tag-bg);
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .progress-numbers {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .progress-numbers .big { font-size: 32px; font-weight: 600; color: var(--accent); line-height: 1; }
+  .progress-numbers .small { font-size: 14px; color: var(--muted); }
+
+  .progress-bar-wrap {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .progress-bar-track {
+    height: 8px;
+    background: var(--progress-track);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+
+  .progress-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  .reset-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .reset-btn:hover { background: var(--tag-bg); color: var(--text); }
+
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn.active {
+    background: var(--text);
+    color: white;
+    border-color: var(--text);
+  }
+
+  .word-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 8px;
+  }
+
+  .word-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.18s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .word-card:hover {
+    border-color: #C0BDB5;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+  }
+
+  .word-card.done {
+    background: var(--done-bg);
+    border-color: var(--done-border);
+  }
+
+  .word-card.done .w-word { color: var(--accent-text); }
+  .word-card.done .w-meaning { color: var(--accent-text); opacity: 0.75; }
+
+  .check-icon {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 16px;
+    height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.2s;
+  }
+  .word-card.done .check-icon { opacity: 1; transform: scale(1); }
+  .check-icon svg { width: 9px; height: 9px; stroke: white; stroke-width: 2.5; fill: none; }
+
+  .w-pos {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: lowercase;
+  }
+
+  .w-word {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 5px;
+    line-height: 1.3;
+  }
+
+  .w-meaning {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .congrats {
+    display: none;
+    text-align: center;
+    padding: 2rem;
+    background: var(--done-bg);
+    border-radius: 14px;
+    border: 1px solid var(--done-border);
+    margin-top: 1rem;
+  }
+  .congrats.show { display: block; }
+  .congrats p { font-size: 15px; color: var(--accent-text); font-weight: 500; }
+  .congrats small { font-size: 12px; color: var(--accent); margin-top: 4px; display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>IELTS Daily Vocab</h1>
+    <p>단어를 클릭해서 외운 것을 체크하세요</p>
+  </div>
+  <span class="date-badge" id="today-date"></span>
+</header>
+
+<div class="progress-section">
+  <div class="progress-numbers">
+    <span class="big" id="count">0</span>
+    <span class="small">/ 50</span>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="bar"></div>
+    </div>
+    <div class="progress-label" id="prog-text">아직 시작 전이에요. 외운 단어를 클릭하세요!</div>
+  </div>
+  <button class="reset-btn" onclick="resetAll()">초기화</button>
+</div>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="setFilter('all', this)">전체 50</button>
+  <button class="filter-btn" onclick="setFilter('undone', this)">미완료</button>
+  <button class="filter-btn" onclick="setFilter('done', this)">완료</button>
+</div>
+
+<div class="word-grid" id="grid"></div>
+<div class="congrats" id="congrats">
+  <p>🎉 50개 전부 완료!</p>
+  <small>오늘 단어 공부 끝! Writing이나 아티클 읽기로 넘어가세요.</small>
+</div>
+
+<script>
+const words = [
+  {w:"allocate",p:"v.","m":"배분하다, 할당하다"},
+  {w:"ambiguous",p:"adj.","m":"모호한, 불분명한"},
+  {w:"analogy",p:"n.","m":"유추, 비유"},
+  {w:"arbitrary",p:"adj.","m":"임의적인, 독단적인"},
+  {w:"attribute",p:"v.","m":"~의 탓으로 돌리다"},
+  {w:"augment",p:"v.","m":"증가시키다, 보강하다"},
+  {w:"benevolent",p:"adj.","m":"자비로운, 인정 많은"},
+  {w:"bias",p:"n.","m":"편견, 선입견"},
+  {w:"burden",p:"n.","m":"부담, 짐"},
+  {w:"chronic",p:"adj.","m":"만성적인, 장기적인"},
+  {w:"coherent",p:"adj.","m":"일관된, 논리적인"},
+  {w:"compelling",p:"adj.","m":"설득력 있는, 강렬한"},
+  {w:"concede",p:"v.","m":"인정하다, 양보하다"},
+  {w:"contradict",p:"v.","m":"반박하다, 모순되다"},
+  {w:"controversial",p:"adj.","m":"논쟁적인"},
+  {w:"convey",p:"v.","m":"전달하다, 나타내다"},
+  {w:"critical",p:"adj.","m":"중요한; 비판적인"},
+  {w:"cultivate",p:"v.","m":"키우다, 함양하다"},
+  {w:"deteriorate",p:"v.","m":"악화되다"},
+  {w:"disparity",p:"n.","m":"격차, 불균등"},
+  {w:"disrupt",p:"v.","m":"방해하다, 붕괴시키다"},
+  {w:"diverse",p:"adj.","m":"다양한"},
+  {w:"drawback",p:"n.","m":"단점, 결점"},
+  {w:"eradicate",p:"v.","m":"근절하다"},
+  {w:"ethical",p:"adj.","m":"윤리적인"},
+  {w:"exacerbate",p:"v.","m":"악화시키다"},
+  {w:"facilitate",p:"v.","m":"촉진하다, 쉽게 하다"},
+  {w:"feasible",p:"adj.","m":"실행 가능한"},
+  {w:"fluctuate",p:"v.","m":"변동하다, 오르내리다"},
+  {w:"formulate",p:"v.","m":"공식화하다, 수립하다"},
+  {w:"fundamental",p:"adj.","m":"근본적인, 핵심적인"},
+  {w:"generate",p:"v.","m":"발생시키다, 창출하다"},
+  {w:"gradual",p:"adj.","m":"점진적인"},
+  {w:"hinder",p:"v.","m":"방해하다, 저해하다"},
+  {w:"implement",p:"v.","m":"시행하다, 실행하다"},
+  {w:"inevitable",p:"adj.","m":"불가피한"},
+  {w:"infrastructure",p:"n.","m":"기반 시설"},
+  {w:"inhibit",p:"v.","m":"억제하다, 방해하다"},
+  {w:"integrate",p:"v.","m":"통합하다"},
+  {w:"intuitive",p:"adj.","m":"직관적인"},
+  {w:"marginalise",p:"v.","m":"소외시키다"},
+  {w:"mitigate",p:"v.","m":"완화하다"},
+  {w:"nonetheless",p:"adv.","m":"그럼에도 불구하고"},
+  {w:"paramount",p:"adj.","m":"가장 중요한"},
+  {w:"persist",p:"v.","m":"지속되다, 고집하다"},
+  {w:"prevalent",p:"adj.","m":"만연한, 널리 퍼진"},
+  {w:"scrutiny",p:"n.","m":"면밀한 검토, 감시"},
+  {w:"substantial",p:"adj.","m":"상당한, 실질적인"},
+  {w:"undermine",p:"v.","m":"약화시키다, 손상시키다"},
+  {w:"verbose",p:"adj.","m":"말이 너무 많은, 장황한"}
+];
+
+const STORAGE_KEY = 'ielts_vocab_done';
+let done = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+let currentFilter = 'all';
+
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify([...done])); }
+
+function updateProgress() {
+  const n = done.size;
+  document.getElementById('count').textContent = n;
+  document.getElementById('bar').style.width = (n / 50 * 100) + '%';
+  const msgs = ['아직 시작 전이에요. 외운 단어를 클릭하세요!', `${n}개 완료! 계속 해봐요 💪`, `절반 넘었어요! 🔥 (${n}/50)`, `거의 다 왔어요! 🏁`, ''];
+  let msg = msgs[0];
+  if (n === 50) msg = '';
+  else if (n >= 40) msg = `거의 다 왔어요! 🏁 (${n}/50)`;
+  else if (n >= 25) msg = `절반 넘었어요! 🔥 (${n}/50)`;
+  else if (n > 0) msg = `${n}개 완료! 계속 해봐요 💪`;
+  document.getElementById('prog-text').textContent = msg;
+  document.getElementById('congrats').classList.toggle('show', n === 50);
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  words.forEach((item, i) => {
+    if (currentFilter === 'done' && !done.has(i)) return;
+    if (currentFilter === 'undone' && done.has(i)) return;
+    const card = document.createElement('div');
+    card.className = 'word-card' + (done.has(i) ? ' done' : '');
+    card.innerHTML = `
+      <div class="check-icon"><svg viewBox="0 0 10 8"><polyline points="1,4 4,7 9,1"/></svg></div>
+      <div class="w-pos">${item.p}</div>
+      <div class="w-word">${item.w}</div>
+      <div class="w-meaning">${item.m}</div>`;
+    card.onclick = () => {
+      done.has(i) ? done.delete(i) : done.add(i);
+      save(); render(); updateProgress();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function resetAll() {
+  if (confirm('진도를 초기화할까요?')) { done.clear(); save(); render(); updateProgress(); }
+}
+
+const d = new Date();
+document.getElementById('today-date').textContent =
+  d.getFullYear() + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + String(d.getDate()).padStart(2,'0');
+
+render();
+updateProgress();
+</script>
+</body>
+</html>
